@@ -193,3 +193,60 @@
     letter-spacing: -0.015em;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Lab-notebook details for the home hero. Graph paper, not a gradient blob:
+   a 1mm-style minor grid with a heavier line every fifth square.
+   -------------------------------------------------------------------------- */
+
+@utility graph-paper {
+  --graph-minor: color-mix(in oklch, var(--foreground) 5%, transparent);
+  --graph-major: color-mix(in oklch, var(--primary) 12%, transparent);
+  background-image:
+    linear-gradient(to right, var(--graph-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--graph-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--graph-minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--graph-minor) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+}
+
+/* Draws an SVG path from its start. Needs pathLength="1" on the element. */
+@keyframes trace {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* The same draw-in for a path with non-scaling strokes, where Chrome measures
+   a dash in screen pixels and pathLength stops meaning "the whole line". */
+@keyframes reveal {
+  from { clip-path: inset(-10% 100% -10% 0); }
+  to { clip-path: inset(-10% 0 -10% 0); }
+}
+
+@keyframes ping-slow {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  80%, 100% { transform: scale(1.8); opacity: 0; }
+}
+
+@utility animate-trace {
+  stroke-dasharray: 1;
+  animation: trace 1.8s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+@utility animate-reveal {
+  animation: reveal 1.8s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+@utility animate-ping-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ping-slow 2.4s cubic-bezier(0, 0, 0.2, 1) 1.8s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-trace,
+  .animate-reveal,
+  .animate-ping-slow {
+    animation: none;
+  }
+}
