@@ -2,16 +2,15 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { MentorCard } from "@/components/mentors/mentor-card";
 import { listRankedMentors } from "@/lib/mentors/list";
-import { siteConfig, exams } from "@/config/site";
+import { Hero } from "@/components/home/hero";
+import { siteConfig } from "@/config/site";
 import {
   BookOpen,
   MessagesSquare,
   ArrowRight,
   ShieldCheck,
-  Sparkles,
   MessageSquareOff,
   CalendarX,
   Target,
@@ -42,7 +41,7 @@ export const revalidate = 3600;
 const MENTORS_ON_HOME = 3;
 
 export default async function Home() {
-  const [test, mentors] = await Promise.all([
+  const [test, mentors, papers] = await Promise.all([
     prisma.test.findFirst({
       where: { published: true },
       orderBy: { createdAt: "desc" },
@@ -53,61 +52,21 @@ export default async function Home() {
     // up yesterday has, so ranking on it put the newest profile on the front
     // page every time — the opposite of a showcase.
     listRankedMentors({ limit: MENTORS_ON_HOME, order: "featured" }),
+    prisma.mockTest.findMany({
+      where: { published: true },
+      orderBy: [{ year: "desc" }, { createdAt: "desc" }],
+      select: { exam: true, year: true },
+    }),
   ]);
 
-  // Straight to the test when there's one to take — the listing page is a hop
-  // that costs a click and a full server round-trip before anyone sees a
-  // question.
-  const testHref = test ? `/tests/${test.slug}` : "/tests";
   const duration = test ? `${test.durationMinutes} min` : "25 min";
-  const durationWords = `${test?.durationMinutes ?? 25}-minute`;
 
   return (
     <div className="flex flex-col">
-      <section className="relative overflow-hidden border-b">
-        <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top,theme(colors.primary/10%),transparent_60%)]" />
-        <div className="mx-auto flex max-w-4xl flex-col items-center gap-6 px-4 py-20 text-center sm:py-24">
-          <Badge variant="secondary" className="gap-1.5 px-3 py-1">
-            <Sparkles className="size-3.5" /> Free forever. No ads. No spam.
-          </Badge>
-
-          <h1 className="max-w-3xl text-balance font-heading text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
-            Find out what&apos;s actually costing you marks.
-          </h1>
-
-          <p className="max-w-2xl text-pretty text-lg text-muted-foreground">
-            A free {durationWords} diagnostic that shows you, topic by topic, where your marks are
-            leaking — then a study plan built from it. No sign-up to take it.
-          </p>
-
-          {/* One CTA. Two buttons of equal weight is a decision the student
-              doesn't want to make, so the second option is a plain link. */}
-          <div className="flex w-full flex-col items-center gap-4">
-            <Button asChild size="hero" emphasis="glow" className="w-full sm:w-auto">
-              <Link href={testHref}>
-                Take the free test — {duration} <ArrowRight />
-              </Link>
-            </Button>
-            <p className="text-xs text-muted-foreground">
-              No sign-up. No card. Your result the moment you finish.
-            </p>
-            <Link
-              href="/mentors"
-              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              or meet the mentors who&apos;ve cleared it →
-            </Link>
-          </div>
-
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-            {exams.map((exam) => (
-              <Badge key={exam.slug} variant="outline" className="px-3 py-1 text-sm font-normal">
-                {exam.label}
-              </Badge>
-            ))}
-          </div>
-        </div>
-      </section>
+      <Hero
+        mentors={mentors.map(({ mentor }) => ({ name: mentor.user.name, image: mentor.user.image }))}
+        papers={papers}
+      />
 
       {/* The mentor pitch sits second, directly under the hero — it's the
           product, not a footnote below a feature grid. */}
@@ -143,9 +102,9 @@ export default async function Home() {
           )}
 
           <div className="flex flex-col items-center gap-3">
-            {/* Big, but not glowing: the diagnostic in the hero is the one
-                CTA on this page allowed to glow, and two competing halos make
-                the choice harder rather than more obvious. */}
+            {/* Big, but not glowing: the hero's "Book a mentor session" is the
+                one CTA on this page allowed to glow, and two competing halos
+                make the choice harder rather than more obvious. */}
             <Button asChild size="hero" emphasis="lift">
               <Link href="/mentors">
                 {mentors.length > 0 ? "Find more mentors" : "Meet the mentors"} <ArrowRight />
